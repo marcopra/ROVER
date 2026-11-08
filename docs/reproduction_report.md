@@ -54,7 +54,7 @@ research W&B runs (`paper_ready_plots/metadata/run_manifest.csv`).
 * Remaining difference: from the second actor update on (frame 20k), the policies trained here score about 57-60 % at start [-1,1]
   (3 seeds), whereas a re-run of the *research* code in this environment gives 71.7 % (20k) and 75.9 % (40k) for seed 1. Ruled out:
   encoder training (swapping in the research encoder does not help), actor objective values (equal), bandwidths (equal), acting rule
-  and evaluation (validated above). Not ruled out: an effect of the data stream (the research runs use 4 parallel environments), and
+  and evaluation (validated above). Data swap (research replay buffer, 19.2k frames, seed 2, start [-1,1], captured from a research re-run that itself scored 76.3 % / 72.4 % at 20k frames): training *this* port's encoder and actor on that exact data gives 62.3 / 69.6 % (2 seeds, 3 evaluation seeds each), versus about 57-60 % when the port collects its own data. So roughly half of the gap follows the data stream and the rest remains in the encoder/actor pipeline; both are within the large run-to-run variance of this start. Not ruled out: an effect of the data stream (the research runs use 4 parallel environments), and
   random variation (research runs themselves span 54-87 % at this start). The other two starts, where even a random policy covers 80-87 %,
   do not discriminate between methods.
 * Reference-number issue in the paper: Table 1's states entry "83.20 +- 4.55" equals the research package's *best-snapshot* mean
