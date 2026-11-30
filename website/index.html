@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROVER — Reward-free Pretraining via Occupancy Coverage Maximization</title>
+<meta name="description" content="ROVER pre-trains exploration policies without rewards by maximizing coverage of the discounted state occupancy, using a learned resolvent world model and a sink state. NeurIPS 2026.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ROVER: Reward-free Pretraining for Reinforcement Learning via Occupancy Coverage Maximization">
+<meta property="og:description" content="Pre-train transferable exploration policies by maximizing occupancy coverage. NeurIPS 2026.">
+<meta property="og:image" content="https://marcopra.github.io/ROVER/assets/video/umaze_exploration_poster.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400&display=swap">
+<script>try{var t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
+<link rel="stylesheet" href="css/style.css?v=20261130">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<nav class="nav" aria-label="Sections">
+  <a class="brand" href="#top"><span class="rover">ROVER</span></a>
+  <div class="nav-links">
+    <a href="#overview">Overview</a><a href="#method">Method</a><a href="#results">Results</a><a href="#resources">Paper &amp; Code</a>
+  </div>
+  <button type="button" id="theme-toggle" class="theme" aria-label="Switch color theme" title="Switch color theme">
+    <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.200" fill="none" stroke="currentColor" stroke-width="1.800"/><path d="M12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300l1.800 1.800M16.900 16.900l1.800 1.800M5.300 18.700l1.800-1.800M16.900 7.100l1.800-1.800" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"/></svg>
+    <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round"/></svg>
+  </button>
+</nav>
+
+<header class="hero" id="top">
+  <p class="venue">NeurIPS 2026</p>
+  <h1><span class="rover">ROVER</span>: Reward-free Pretraining for Reinforcement Learning via Occupancy Coverage Maximization</h1>
+  <p class="authors">
+    <span><a href="https://marcopra.github.io/">Marco Pratticò</a><sup>1</sup></span>
+    <span><a href="https://pietronvll.github.io/">Pietro Novelli</a><sup>1</sup></span>
+    <span><a href="https://iit.it/people/massimiliano-pontil">Massimiliano Pontil</a><sup>1,2</sup></span>
+    <span><a href="https://cciliber.github.io/">Carlo Ciliberto</a><sup>2,3</sup></span>
+  </p>
+  <p class="affil">
+    <span><sup>1</sup>Italian Institute of Technology, Genoa (<a href="https://csml-iit-ucl.github.io/csml-website/">CSML group</a>)</span>
+    <span><sup>2</sup>University College London</span>
+    <span><sup>3</sup>The Italian Institute of Artificial Intelligence (AI4I), Turin</span>
+  </p>
+  <p class="buttons">
+    <a class="btn" href="https://arxiv.org/abs/2606.21271"><svg aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z"/></svg>Paper (arXiv)</a>
+    <a class="btn" href="https://github.com/marcopra/ROVER"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.650.5.500 5.650.500 12c0 5.080 3.290 9.390 7.860 10.910.580.110.790-.250.790-.560v-2c-3.200.700-3.870-1.540-3.870-1.540-.520-1.330-1.280-1.690-1.280-1.690-1.040-.710.080-.700.080-.700 1.150.080 1.760 1.180 1.760 1.180 1.030 1.760 2.700 1.250 3.360.960.100-.750.400-1.250.730-1.540-2.560-.290-5.260-1.280-5.260-5.700 0-1.260.450-2.290 1.180-3.100-.120-.290-.510-1.470.110-3.060 0 0 .970-.310 3.180 1.180a11 11 0 0 1 5.780 0c2.210-1.490 3.180-1.180 3.180-1.180.630 1.590.230 2.770.110 3.060.740.810 1.180 1.840 1.180 3.100 0 4.430-2.700 5.400-5.270 5.690.410.360.780 1.060.780 2.140v3.170c0 .310.210.670.800.560A11.510 11.510 0 0 0 23.500 12C23.500 5.650 18.350.5 12 .5z"/></svg>Code</a>
+    <a class="btn" href="#bibtex"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17.500c0-4 1.500-7 5-9M13 17.500c0-4 1.500-7 5-9M5 17.500h5v-4.500H5zM13 17.500h5v-4.500h-5z" fill="none" stroke="currentColor" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round"/></svg>BibTeX</a>
+  </p>
+
+  <figure class="hero-media">
+    <video id="hero-video" muted loop playsinline preload="none" controls
+           poster="assets/video/umaze_exploration_poster.jpg?v=20261130"
+           aria-label="Animation of 50 rollouts of seven pretrained policies in the PointMaze U-Maze: Random, RND, CIC, SMM, ICM-APT, MAXENT and ROVER, for pixel and state observations">
+      <source src="assets/video/umaze_exploration.webm?v=20261130" type="video/webm">
+      <source src="assets/video/umaze_exploration.mp4?v=20261130" type="video/mp4">
+    </video>
+    <p class="swipe">Swipe sideways to see all seven policies.</p>
+    <figcaption>Rollouts of pretrained policies in the PointMaze U-Maze, replayed from the evaluated trajectories of Figure 13 of the paper. Every rollout leaves a persistent trace; the percentage is the free-space coverage reached so far. <a href="#umaze">Details ↓</a></figcaption>
+  </figure>
+</header>
+
+<main id="main">
+<section class="tldr">
+  <p><strong>TL;DR.</strong> ROVER pre-trains a stationary exploration policy whose <em>discounted state occupancy</em> is spread over the whole reachable space. It needs no reward, no density estimator and no relabeling: occupancy is estimated in closed form from a learned operator, and a virtual <em>sink state</em> keeps coverage from collapsing.</p>
+</section>
+
+<section id="overview">
+  <h2>Overview</h2>
+  <div class="cards">
+    <article><h3>The problem</h3>
+      <p>With sparse rewards an agent learns nothing until it happens to reach the goal, so behavior at the start of training matters. In multi-task, meta and continual RL, interaction is often reward-free and the reward can only be observed online, so stored data cannot be relabeled later. What transfers is the <strong>behavior</strong> of the pretrained policy.</p></article>
+    <article><h3>Why it is hard</h3>
+      <p>Novelty, prediction-error and skill-diversity objectives are optimized through moving targets. A method can discover many states during pretraining and still end with a policy whose own occupancy is concentrated in one region, as the U-Maze animation below shows for several baselines.</p></article>
+    <article><h3>What ROVER does</h3>
+      <p>It treats pretraining as <strong>occupancy coverage</strong>: find a stationary policy whose discounted occupancy has small RKHS norm, i.e. is spread out under a learned similarity. The objective is equivalent to maximizing Rényi-2 entropy, and in tabular MDPs to matching the uniform distribution in MMD.</p></article>
+    <article><h3>Why it works</h3>
+      <p>The occupancy is written through a learned resolvent, so the objective and its gradient are available in closed form and optimized by policy mirror descent. A sink state routes mass the model cannot support to an absorbing state, which stops the expansion–collapse cycles of purely data-supported models.</p></article>
+  </div>
+</section>
+
+<section id="method">
+  <h2>Method</h2>
+  <p class="lead">Coverage is measured by the self-similarity of the discounted occupancy \(d^\pi\) in a feature space \(\mathcal H\) with kernel \(k(x,y)=\langle\phi(x),\phi(y)\rangle\):</p>
+  <div class="callout">
+    <div class="math">$$\mathcal J(\pi)=\big\|\mu_{d^\pi}\big\|_{\mathcal H}^2=\iint k(x,y)\,d^\pi(dx)\,d^\pi(dy),\qquad d^\pi=(1-\gamma)\sum_{t\ge0}\gamma^t\,\mathbb P^\pi(x_t\in\cdot)$$</div>
+    <p>A target-free objective. With the Dirac kernel, \(\mathcal J\) is the collision probability and \(\log(1/\mathcal J)\) the Rényi-2 entropy; minimizing \(\mathcal J\) is equivalent to matching the uniform measure in MMD (Proposition 1). ROVER alternates data collection with three steps (Algorithm 1 in the paper).</p>
+  </div>
+
+  <ol class="steps">
+    <li><h3>Representation</h3>
+      <p>Learn \(\phi_\theta(x)=f_\theta(x)/\|f_\theta(x)\|_1\) and \(\psi_\theta(x,a)=\phi_\theta(x)\otimes e_a\) so that a linear predictor \(W\) maps current state-action features to next-state features, with the InfoNCE loss below. \(\phi_\theta\) defines the kernel in which coverage is measured.</p></li>
+    <li><h3>Transition operator</h3>
+      <p>Estimate the lifted transition operator by kernel ridge regression (Nyström approximation for scale):</p>
+      <div class="math">$$\hat T_n=\Phi_n^{\top}(K+\lambda I)^{-1}\Psi_n$$</div></li>
+    <li><h3>Policy mirror descent</h3>
+      <p>The occupancy is a resolvent, and the gradient of \(\mathcal J\) has a dual closed form (Theorem 2). Softmax mirror-descent steps update \(\pi\):</p>
+      <div class="math">$$\pi_{t+1}(\cdot\mid x)=\sigma\Big(\log\pi_0(\cdot\mid x)-\eta\,\big\langle\psi(x,\cdot),\Psi_n^{\top}\textstyle\sum_{s\le t}c_{\pi_s}\big\rangle\Big)$$</div></li>
+  </ol>
+
+  <h3 class="sub">Representation learning: InfoNCE</h3>
+  <div class="callout">
+    <div class="math">$$\mathcal L_{\mathrm{NCE}}(\phi_\theta,W)=-\log\frac{\exp\!\big(\langle\bar\phi_\theta(x_i'),\,W\bar\psi_\theta(x_i,a_i)\rangle\big)}{\sum_{j}\exp\!\big(\langle\bar\phi_\theta(x_j'),\,W\bar\psi_\theta(x_i,a_i)\rangle\big)},\qquad \bar v=\frac{v}{\|v\|_2}$$</div>
+    <p>For a transition \((x_i,a_i,x_i')\), the positive is its own next state and the negatives \(x_j'\) come from the same batch. The paper notes the contrastive loss is an implementation choice, not a structural requirement of the method.</p>
+  </div>
+
+  <h3 class="sub">Sink-state augmentation</h3>
+  <p>A transition estimate is only reliable near the data. Far from it the kernel vector vanishes and the model predicts zero, which looks like a cheap continuation. ROVER adds an absorbing state \(s_e\) whose feature has norm \(\varepsilon\), \(\bar\phi(s_e)=(0_{\mathcal H},\varepsilon)\), and fits the operator as a ridge problem shifted towards it:</p>
+      <div class="math">$$\bar T_n=T_0+\big(\bar\Phi_n^{\top}-\bar\phi_e\mathbf 1_n^{\top}\big)(K+\lambda I)^{-1}\bar\Psi_n$$</div>
+      <p>Unexplained prediction mass now goes to \(s_e\) rather than to zero (Proposition 3). The occupancy norm splits as</p>
+      <div class="math">$$\|\bar\mu(\pi)\|^2=\|\hat\mu(\pi)\|^2+\varepsilon^2\,m_e(\pi)^2$$</div>
+      <p>so \(\varepsilon\) sets the price of unsupported occupancy (Theorem 5). The sink is used only during pretraining; the learned representation and policy are what transfer.</p>
+  <figure class="wide">
+      <img src="assets/figures/fig1_sink_state.webp" alt="Visitation counts across policy-optimization rounds in the multi-room environment, with and without the sink state" loading="lazy" width="1454" height="276">
+      <figcaption><strong>Paper Fig. 1.</strong> Zero-buffer stress test in the multi-room environment. Without the sink state (top) the policy oscillates over the first rooms; with it (bottom) it expands while retaining earlier coverage.</figcaption>
+  </figure>
+</section>
+
+<section id="results">
+  <h2>Results</h2>
+  <p class="lead">The experiments are controlled diagnostics of exploration and transfer, not a benchmark of raw capability. The paper restricts itself to discrete actions and simple environments.</p>
+
+  <h3 class="sub" id="envs">Environments</h3>
+  <p>Except for PointMaze, the environments are <strong>custom-built</strong> for the paper in the style of MiniGrid&nbsp;<a href="#ref-minigrid">[1]</a>: fully observable sparse-reward navigation tasks designed to isolate bottlenecks and coverage behavior. They are not standard benchmarks, so results are not comparable with published numbers on other tasks. Observations are either a one-hot state encoding or an 84×84 RGB image, location is hidden in both, and the four actions are up, down, left, right. The downstream reward is −1 per step until the goal.</p>
+  <div class="table-wrap wide-table">
+  <table class="env">
+    <thead><tr><th>Environment</th><th>Description</th><th>States</th><th>Horizon</th></tr></thead>
+    <tbody>
+      <tr><td>Middle Room</td><td>Central room joined by single-cell corridors to surrounding rooms; main diagnostic domain</td><td>129</td><td>15</td></tr>
+      <tr><td>Maze</td><td>Sparse-reward maze</td><td>108</td><td>128</td></tr>
+      <tr><td>Two Rooms</td><td>Two 7×7 rooms connected by a single-state corridor</td><td>99</td><td>80</td></tr>
+      <tr><td>Multi-Rooms</td><td>Five rooms in a row connected by a corridor</td><td>109</td><td>300</td></tr>
+      <tr><td>PointMaze U-Maze</td><td><code>PointMaze_UMaze-v3</code> from D4RL&nbsp;<a href="#ref-d4rl">[2]</a>, with four discrete unit-force actions; state = (x, y, v<sub>x</sub>, v<sub>y</sub>) or a 4-frame grayscale stack</td><td>continuous</td><td>300</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h3 class="sub">Policies that keep covering, not only discovering</h3>
+  <p>Middle Room, state observations. Each method is shown at a representative checkpoint, chosen near full coverage or at the end of the pretraining window.</p>
+  <figure>
+    <img src="assets/figures/fig2_middle_room.webp" alt="Final-behavior and replay-buffer visitation heatmaps in the Middle Room for RND, CIC, SMM, APT, MAXENT and ROVER" loading="lazy" width="1483" height="481">
+    <figcaption><strong>Paper Fig. 2.</strong> Top: visitation of 50 trajectories sampled from the policy of each method. Bottom: the whole dataset collected during pretraining. Several baselines produce a diverse replay buffer but a final policy concentrated on one region; ROVER's final policy covers all rooms.</figcaption>
+  </figure>
+
+  <h3 class="sub">How many samples does full coverage take?</h3>
+  <p>Environments: <strong>Maze</strong> (108 states, horizon 128) and <strong>Multi-Rooms</strong> (five rooms in a row, 109 states, horizon 300), each with pixel and with state observations: four panels per row. Coverage is the percentage of environment states visited, versus the number of environment observations. The x-axis counts observations differently in the two rows:</p>
+  <ul class="notes">
+    <li><strong>Top (replay):</strong> observations gathered while pretraining from scratch, up to 10<sup>5</sup>. The red dotted line marks when full coverage is reached by sampling from ROVER's learned policy.</li>
+    <li><strong>Bottom (resampling):</strong> observations drawn by running the <em>final</em> pretrained policy of each method, up to 10<sup>4</sup>.</li>
+  </ul>
+  <p>Compared methods: ROVER, CIC, SMM, ICM-APT, RND. The paper reports that resampling from the final ROVER policy needs about an order of magnitude fewer samples than exploring from scratch.</p>
+  <figure>
+    <img src="assets/figures/fig3_coverage_curves.webp" alt="State coverage versus number of observations in Maze and Multiple Rooms for pixel and state observations, replay and resampling" loading="lazy" width="1454" height="544">
+    <figcaption><strong>Paper Fig. 3.</strong> State-space coverage sample efficiency in Maze and Multi-Rooms, for pixel and state observations.</figcaption>
+  </figure>
+
+  <h3 class="sub" id="umaze">Beyond gridworlds: position coverage in PointMaze</h3>
+  <p>In the PointMaze U-Maze the observation includes velocity, but only <em>where</em> the ball goes should count as coverage. ROVER therefore uses a <strong>projected occupancy</strong> (Appendix E): with the projection \(g(s)=(x,y)\), it minimizes the squared norm of the pushforward \(q^\pi=g_{\#}d^\pi\) under a separate coverage kernel \(k_c\),</p>
+  <div class="math">$$\mathcal J_c(\pi)=\|\mu_c^\pi\|_{\mathcal H_c}^2=\iint k_c\big(g(s),g(\tilde s)\big)\,d^\pi(ds)\,d^\pi(d\tilde s).$$</div>
+  <p>Velocity still drives the policy and dynamics model, which use the full state (a four-frame stack for pixels), while coverage is measured on position (state setting) or on a single frame (pixel setting). Policies are trained for 250,000 steps and the final checkpoint is evaluated. Coverage is the percentage of visited cells of the walkable region, from 50 trajectories of the stochastic policy and three start positions (top-left, top-right, center of the vertical corridor).</p>
+
+  <div class="table-wrap">
+  <table>
+    <caption>U-Maze cell coverage (%), mean ± std over training runs; each run averages three evaluation seeds (paper Table 1). ROVER is highest in both modalities.</caption>
+    <thead><tr><th>Method</th><th>Pixel observations</th><th>State observations</th></tr></thead>
+    <tbody>
+      <tr><td>Random policy</td><td>75.89 ± 12.18</td><td>75.89 ± 12.18</td></tr>
+      <tr><td>CIC</td><td>20.46 ± 10.58</td><td>81.99 ± 7.18</td></tr>
+      <tr><td>SMM</td><td>25.24 ± 14.38</td><td>60.11 ± 18.87</td></tr>
+      <tr><td>ICM-APT</td><td>65.00 ± 27.77</td><td>65.29 ± 11.80</td></tr>
+      <tr><td>MAXENT</td><td>17.46 ± 11.68</td><td>19.90 ± 12.10</td></tr>
+      <tr><td>RND</td><td>23.56 ± 12.34</td><td>47.71 ± 18.07</td></tr>
+      <tr class="ours"><td>ROVER</td><td><strong>81.25 ± 6.34</strong></td><td><strong>83.20 ± 4.55</strong></td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <p class="after-table">The animation replays one training run per method from start (1, 1): the 50 rollouts of 300 steps shown in <a href="assets/figures/fig13_pointmaze.webp">Figure 13</a> (evaluation seed 20261026). State-observation CIC is training seed 13; the other baselines are seed 11.</p>
+  <figure class="wide">
+    <video id="main-video" muted loop playsinline preload="none" controls
+           poster="assets/video/umaze_exploration_poster.jpg?v=20261130"
+           aria-label="Same animation as at the top of the page">
+      <source src="assets/video/umaze_exploration.webm?v=20261130" type="video/webm">
+      <source src="assets/video/umaze_exploration.mp4?v=20261130" type="video/mp4">
+    </video>
+    <p class="swipe">Swipe sideways to see all seven policies.</p>
+    <figcaption>
+      <strong>Top row:</strong> policies trained from pixel observations. <strong>Bottom row:</strong> policies trained from state observations. Both rows replay the same rollout indices at the same time, drawing the position of the ball in the maze. Colors encode the rollout index; faded lines are finished rollouts that stay on screen. Rollouts are played in waves of growing size so the full sample builds up in about 20 seconds. The percentage is the fraction of free-space grid cells (90×90 grid, radius 0.08) covered by the rollouts shown so far and ends at the number printed in Figure 13. These are single training runs, not the averages of Table 1.
+    </figcaption>
+  </figure>
+  <ul class="notes">
+    <li>ROVER spreads over the whole walkable area in both modalities (83.7% states, 86.7% pixels in this sample).</li>
+    <li>With pixel observations RND, CIC and SMM stay in the starting corridor and MAXENT barely leaves the start, while ICM-APT and ROVER cover the maze.</li>
+  </ul>
+
+  <h3 class="sub">Transfer to sparse-reward tasks</h3>
+  <p>Initializing downstream DDPG (and SAC) with the ROVER policy, and for pixels also its encoder, accelerates learning in the sparse-reward navigation tasks of the appendix.</p>
+  <div class="two">
+    <figure>
+      <img src="assets/figures/fig8_two_rooms_ddpg.webp" alt="DDPG learning curves in Two-Rooms with different policy initializations" loading="lazy" width="1182" height="532">
+      <figcaption><strong>Paper Fig. 8.</strong> Two-Rooms, DDPG with different initializations; goal in the first (left) and second (right) room. Mean ± standard error over five seeds.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/figures/fig9_pixels_ddpg_sac.webp" alt="Pixel-based DDPG and SAC learning curves with and without ROVER initialization in Two-Rooms and Multi-Rooms" loading="lazy" width="1397" height="1090">
+      <figcaption><strong>Paper Fig. 9.</strong> Image-based Two-Rooms (top) and Multi-Rooms (bottom), DDPG and SAC with and without ROVER initialization. Mean ± standard error over five seeds.</figcaption>
+    </figure>
+  </div>
+
+  <h3 class="sub">Environment references</h3>
+  <ol class="refs">
+    <li id="ref-minigrid">M. Chevalier-Boisvert, B. Dai, M. Towers, R. Perez-Vicente, L. Willems, S. Lahlou, S. Pal, P. S. Castro, J. Terry. <em>Minigrid &amp; Miniworld: Modular &amp; customizable reinforcement learning environments for goal-oriented tasks.</em> NeurIPS 36, 2023. <a href="https://github.com/Farama-Foundation/Minigrid">code</a></li>
+    <li id="ref-d4rl">J. Fu, A. Kumar, O. Nachum, G. Tucker, S. Levine. <em>D4RL: Datasets for deep data-driven reinforcement learning.</em> 2020. <a href="https://arxiv.org/abs/2004.07219">arXiv:2004.07219</a></li>
+  </ol>
+</section>
+
+<section id="resources">
+  <h2>Paper &amp; resources</h2>
+  <ul class="links">
+    <li class="ico"><a href="https://arxiv.org/abs/2606.21271"><svg aria-hidden="true" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path fill="currentColor" d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z"/></svg>Paper on arXiv: 2606.21271</a></li>
+    <li class="ico"><a href="https://github.com/marcopra/ROVER"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 .5C5.650.5.500 5.650.500 12c0 5.080 3.290 9.390 7.860 10.910.580.110.790-.250.790-.560v-2c-3.200.700-3.870-1.540-3.870-1.540-.520-1.330-1.280-1.690-1.280-1.690-1.040-.710.080-.700.080-.700 1.150.080 1.760 1.180 1.760 1.180 1.030 1.760 2.700 1.250 3.360.960.100-.750.400-1.250.730-1.540-2.560-.290-5.260-1.280-5.260-5.700 0-1.260.450-2.290 1.180-3.100-.120-.290-.510-1.470.110-3.060 0 0 .970-.310 3.180 1.180a11 11 0 0 1 5.780 0c2.210-1.490 3.180-1.180 3.180-1.180.630 1.590.230 2.770.110 3.060.740.810 1.180 1.840 1.180 3.100 0 4.430-2.700 5.400-5.270 5.690.410.360.780 1.060.780 2.140v3.170c0 .310.210.670.800.560A11.510 11.510 0 0 0 23.500 12C23.500 5.650 18.350.5 12 .5z"/></svg>Code and Hydra configurations (GitHub)</a></li>
+  </ul>
+  <h3 class="sub" id="bibtex">BibTeX</h3>
+  <div class="bib">
+    <button type="button" id="copy-bib" aria-label="Copy BibTeX to clipboard">Copy</button>
+<pre id="bib-text">@inproceedings{prattico2026rover,
+  title     = {Reward-free Pretraining for Reinforcement Learning via Occupancy Coverage Maximization},
+  author    = {Pratticò, Marco and Novelli, Pietro and Pontil, Massimiliano and Ciliberto, Carlo},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2026},
+  note      = {arXiv:2606.21271}
+}</pre>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p><strong>Acknowledgments.</strong> ISCRA for access to the LEONARDO supercomputer, owned by the EuroHPC Joint Undertaking and hosted by CINECA (Italy); IIT and its HPC team. Funded by the European Union's Horizon Europe programme (grant 101120237, ELIAS) and ERC Advanced Grant LEO (grant 101267213).</p>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:true},{left:"\\(",right:"\\)",display:false}],throwOnError:false});</script>
+<script src="js/main.js?v=20261130"></script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Regenerable artifacts (see README.md)
+cache/
+*.npz
+__pycache__/
+frames/
+tmp/
